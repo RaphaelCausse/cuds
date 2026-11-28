@@ -374,19 +374,15 @@ release-shared: __check_conf $(LIB_SHARED_RELEASE)
 
 $(LIB_STATIC_DEBUG): $(OBJ_STATIC_DEBUG)
 	$(RECIPE_AR)
-	@echo ""
 
 $(LIB_STATIC_RELEASE): $(OBJ_STATIC_RELEASE)
 	$(RECIPE_AR)
-	@echo ""
 
 $(LIB_SHARED_DEBUG): $(OBJ_SHARED_DEBUG)
 	$(RECIPE_LD_SHARED)
-	@echo ""
 
 $(LIB_SHARED_RELEASE): $(OBJ_SHARED_RELEASE)
 	$(RECIPE_LD_SHARED)
-	@echo ""
 
 
 #------------------------------------------------------------------------------
@@ -460,7 +456,7 @@ __install_shared: release-shared
 	$(Q)$(INSTALL_DIR) $(DESTDIR)$(LIBDIR)
 	@echo "  INSTALL  $(NAME) shared library in $(DESTDIR)$(LIBDIR)/"
 	$(Q)$(INSTALL_EXEC) $(LIB_SHARED_RELEASE) $(DESTDIR)$(LIBDIR)/
-	@echo "  INSTALL  $(LIB_SHARED_RELEASE) symlinks"
+	@echo "  INSTALL  $(NAME) shared library symlinks"
 	$(Q)$(INSTALL_LINKS)
 endif
 
@@ -603,9 +599,9 @@ help: __version
 	@echo "  examples-release   Build the examples (release)"
 	@echo ""
 	@echo "Helper targets:"
-	@echo "  info               Display project informations"
-	@echo "  version            Display versions"
 	@echo "  help               Display help"
+	@echo "  version            Display versions"
+	@echo "  info               Display project informations"
 	@echo ""
 	@echo "Options:"
 	@echo "  V=1, verbose=1     Enable verbose mode"
