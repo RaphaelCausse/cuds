@@ -243,7 +243,7 @@
 #define CUDS_ARCH_BITS (__SIZEOF_POINTER__ * 8)
 #else
 #define CUDS_ARCH_BITS 0
-#endif
+#endif /* __SIZEOF_POINTER__ */
 #endif
 
 /*****************************************************************************/
@@ -251,15 +251,21 @@
 /*****************************************************************************/
 
 #if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && defined(__ORDER_BIG_ENDIAN__)
-#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+/**
+ * \brief Defined for Little endian byte order.
+ */
 #define CUDS_LITTLE_ENDIAN 1
-#elif __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#elif (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+/**
+ * \brief Defined for Big endian byte order.
+ */
 #define CUDS_BIG_ENDIAN 1
 #endif
 
 #elif defined(CUDS_PLATFORM_WINDOWS) || defined(CUDS_ARCH_X86) || defined(CUDS_ARCH_X64)
 #define CUDS_LITTLE_ENDIAN 1
-#endif
+#endif /* __BYTE_ORDER__ */
 
 /*****************************************************************************/
 /* PORTABLE ATTRIBUTES */
@@ -282,7 +288,7 @@
 #define CUDS_INLINE inline
 #define CUDS_FORCE_INLINE inline
 #define CUDS_NOINLINE
-#endif
+#endif /* CUDS_COMPILER_GNUC_LIKE */
 
 
 /** 
@@ -305,7 +311,7 @@
 #else
 #define CUDS_UNUSED
 #define CUDS_DEPRECATED(msg)
-#endif
+#endif /* CUDS_COMPILER_GNUC_LIKE */
 
 /*****************************************************************************/
 /* FUNCTIONS */

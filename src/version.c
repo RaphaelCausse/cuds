@@ -9,17 +9,16 @@
 /* INCLUDES */
 /*****************************************************************************/
 
-#include <stdint.h>
-#include <stdbool.h>
-
 #include "cuds/version.h"
+#include "cuds/types.h"
 
 /*****************************************************************************/
 /* DEFINES */
 /*****************************************************************************/
 
 #ifndef CUDS_REVISION
-#define CUDS_REVISION "norevision"
+#define CUDS_NOREVISION "norevision"
+#define CUDS_REVISION CUDS_NOREVISION
 #endif
 
 /*****************************************************************************/

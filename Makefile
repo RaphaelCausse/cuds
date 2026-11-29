@@ -191,7 +191,7 @@ CPPFLAGS_DEBUG   := -DDEBUG -D_CUDS_DEBUG
 CPPFLAGS_RELEASE := -DNDEBUG -D_CUDS_RELEASE
 
 ### Shared library specific preprocessor flags 
-CPPFLAGS_SHARED := -D_CUDS_SHARED -D_CUDS_BUILDING
+CPPFLAGS_SHARED := -D_CUDS_SHARED -D_CUDS_SHARED_EXPORT
 
 ### Extra flags to give to the C compiler
 CFLAGS += $(CSTD) $(WARN) -fno-omit-frame-pointer
@@ -237,7 +237,7 @@ INSTALL := install
 # OPTIONS
 #==============================================================================
 
-### VERBOSITY ("make V=1" or "make verbose=1")
+### Verbosity ("make V=1" or "make verbose=1")
 VERBOSE := $(or $(V),$(verbose))
 ifeq ($(VERBOSE),)
   Q := @
@@ -245,10 +245,10 @@ else
   Q :=
 endif
 
-### SANITIZE ("make SAN=1" or "make sanitize=1")
+### Sanitizers ("make SAN=1" or "make sanitize=1")
 SANITIZE := $(or $(SAN),$(sanitize))
 ifeq ($(SANITIZE),1)
-  CFLAGS += $(CFLAGS_SAN)
+    CFLAGS  += $(CFLAGS_SAN)
   LDFLAGS += $(LDFLAGS_SAN)
 endif
 
