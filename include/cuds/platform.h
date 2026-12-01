@@ -152,16 +152,7 @@
 /* COMPILER */
 /*****************************************************************************/
 
-#if defined(__GNUC__)
-/**
- * \brief Defined when compiling with gcc.
- */
-#define CUDS_COMPILER_GCC 1
-#define CUDS_COMPILER_NAME "gcc"
-#define CUDS_COMPILER_VERSION \
-    (__GNUC__ * 10000 + __GNUC_MINOR__ * 100 + __GNUC_PATCHLEVEL__)
-
-#elif defined(__clang__)
+#if defined(__clang__)
 /**
  * \brief Defined when compiling with clang.
  */
@@ -169,6 +160,15 @@
 #define CUDS_COMPILER_NAME "clang"
 #define CUDS_COMPILER_VERSION \
     (__clang_major__ * 10000 + __clang_minor__ * 100 + __clang_patchlevel__)
+
+#elif defined(__GNUC__)
+/**
+ * \brief Defined when compiling with gcc.
+ */
+#define CUDS_COMPILER_GCC 1
+#define CUDS_COMPILER_NAME "gcc"
+#define CUDS_COMPILER_VERSION \
+    (__GNUC__ * 10000 + __GNUC_MINOR__ * 100 + __GNUC_PATCHLEVEL__)
 
 #elif defined(_MSC_VER)
 /**
