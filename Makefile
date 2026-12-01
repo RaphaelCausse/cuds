@@ -3,173 +3,21 @@
 # Author: Raphael CAUSSE
 #==============================================================================
 
-### Project
+### Project info
 NAME        := cuds
 DESCRIPTION := C Utilities and Data Structures
 
-
-#==============================================================================
-# INSTALLATION
-#==============================================================================
-
-### Install directories
-PREFIX       ?= /usr/local
-DESTDIR      ?=
-BINDIR       ?= $(PREFIX)/bin
-LIBDIR       ?= $(PREFIX)/lib
-INCLUDEDIR   ?= $(PREFIX)/include
-PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
-
-
-#==============================================================================
-# REQUIRED TOOLS
-#==============================================================================
-
-REQUIRED_TOOLS := awk git
-
-### Hint message when a tool is missing (TOOL_HINT_<tool>)
-TOOL_HINT_awk := the version cannot be read from the sources
-TOOL_HINT_git := the revision will be "norevision"
-
-fn_tool_missing = $(if $(shell command -v $(1) 2>/dev/null),,$(1))
-
-MISSING_TOOLS := $(strip $(foreach t,$(REQUIRED_TOOLS),$(call fn_tool_missing,$(t))))
-
-$(foreach t,$(MISSING_TOOLS),$(warning Required tool "$(t)" not found in PATH: $(TOOL_HINT_$(t))))
-
-
-#==============================================================================
-# VERSION
-#==============================================================================
-
-fn_cuds_version = $(if $(filter awk,$(MISSING_TOOLS)),,$(shell awk -v macro='CUDS_VERSION_$(1)' '$$1 == "#define" && $$2 == macro { value = $$3; sub(/\r$$/, "", value); if (value ~ /^[0-9]+$$/) { print value; exit } }' "$(VERSION_H)"))
-
-VERSION_H     := include/cuds/version.h
-VERSION_MAJOR := $(call fn_cuds_version,MAJOR)
-VERSION_MINOR := $(call fn_cuds_version,MINOR)
-VERSION_PATCH := $(call fn_cuds_version,PATCH)
-VERSION       := $(VERSION_MAJOR).$(VERSION_MINOR).$(VERSION_PATCH)
-REVISION      := $(if $(filter git,$(MISSING_TOOLS)),norevision,$(shell git rev-parse --short HEAD 2>/dev/null || echo norevision))
-
-
-#==============================================================================
-# PLATFORM
-#==============================================================================
-
-### Platform detection
-ifeq ($(OS),Windows_NT)
-  PLATFORM := windows
-    FAMILY   := win32
-else
-  UNAME_S := $(shell uname -s 2>/dev/null)
-  ifeq ($(UNAME_S),Linux)
-        FAMILY   := posix
-    PLATFORM := linux
-    else ifneq ($(filter MINGW%,$(UNAME_S)),)
-        PLATFORM := windows
-        FAMILY   := win32
-    else ifneq ($(filter CYGWIN_NT%,$(UNAME_S)),)
-        PLATFORM := cygwin
-        FAMILY   := posix
-    else ifneq ($(filter MSYS_NT%,$(UNAME_S)),)
-        PLATFORM := msys
-        FAMILY   := posix
-  else ifeq ($(UNAME_S),Darwin)
-    PLATFORM := macos
-        FAMILY   := posix
-  else
-    PLATFORM := unix
-        FAMILY   := posix
-  endif
-endif
-
-### Platform specifics
-EXE_EXT         :=
-CPPFLAGS_PLAT   :=
-CFLAGS_SHARED   := -fPIC -fvisibility=hidden
-INSTALL_LINKS   := :
-SHARED_POSTLINK := :
-
-ifeq ($(PLATFORM),linux)
-  CPPFLAGS_PLAT   := -D_DEFAULT_SOURCE
-  SONAME          := lib$(NAME).so.$(VERSION_MAJOR)
-  SHARED_NAME     := lib$(NAME).so.$(VERSION)
-  LDFLAGS_SHARED  := -shared -Wl,-soname,$(SONAME)
-  INSTALL_LINKS   := cd $(DESTDIR)$(LIBDIR) && ln -sf $(SHARED_NAME) $(SONAME) && ln -sf $(SONAME) lib$(NAME).so
-  SHARED_POSTLINK  = ln -sf $(SHARED_NAME) $(@D)/$(SONAME) && ln -sf $(SONAME) $(@D)/lib$(NAME).so
-else ifeq ($(PLATFORM),windows)
-  CFLAGS_SHARED   :=
-  EXE_EXT         := .exe
-  SHARED_NAME     := $(NAME).dll
-  LDFLAGS_SHARED   = -shared -Wl,--out-implib,$(@D)/lib$(NAME).dll.a
-else ifeq ($(PLATFORM),cygwin)
-    CFLAGS_SHARED   :=
-    EXE_EXT         := .exe
-    SHARED_NAME     := cyg$(NAME)-$(VERSION_MAJOR).dll
-    LDFLAGS_SHARED   = -shared -Wl,--out-implib,$(@D)/lib$(NAME).dll.a
-else ifeq ($(PLATFORM),msys)
-    CFLAGS_SHARED   :=
-    EXE_EXT         := .exe
-    SHARED_NAME     := msys-$(NAME)-$(VERSION_MAJOR).dll
-    LDFLAGS_SHARED   = -shared -Wl,--out-implib,$(@D)/lib$(NAME).dll.a
-else ifeq ($(PLATFORM),macos)
-  SHARED_NAME     := lib$(NAME).dylib
-  LDFLAGS_SHARED  := -dynamiclib -install_name $(LIBDIR)/$(SHARED_NAME)
-else
-  CPPFLAGS_PLAT   := -D_DEFAULT_SOURCE
-  SHARED_NAME     := lib$(NAME).so
-  LDFLAGS_SHARED  := -shared
-endif
-
-
-#==============================================================================
-# DIRECTORIES AND FILES
-#==============================================================================
-
 ### Project directories
-DIR_SRC      := src
-DIR_INCLUDE  := include
-DIR_BIN      := bin
-DIR_BUILD    := build
-DIR_LIB      := lib
-DIR_EXAMPLES := examples
+DIR_SRC     := src
+DIR_INCLUDE := include
 
-### Generation directories
-DIR_BUILD_DEBUG   := $(DIR_BUILD)/debug
-DIR_BUILD_RELEASE := $(DIR_BUILD)/release
-DIR_LIB_DEBUG     := $(DIR_LIB)/debug
-DIR_LIB_RELEASE   := $(DIR_LIB)/release
-DIR_BIN_DEBUG     := $(DIR_BIN)/debug
-DIR_BIN_RELEASE   := $(DIR_BIN)/release
+### Project version file
+VERSION_H := $(DIR_INCLUDE)/$(NAME)/version.h
 
-### Source files
+### Project sources
 SOURCES := \
 	${DIR_SRC}/platform.c \
 	${DIR_SRC}/version.c
-
-### Object files
-OBJ_STATIC_DEBUG   := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_DEBUG)/static/%.o,$(SOURCES))
-OBJ_SHARED_DEBUG   := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_DEBUG)/shared/%.o,$(SOURCES))
-OBJ_STATIC_RELEASE := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_RELEASE)/static/%.o,$(SOURCES))
-OBJ_SHARED_RELEASE := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_RELEASE)/shared/%.o,$(SOURCES))
-
-### Dependency files
-DEPENDENCIES := \
-	$(OBJ_STATIC_DEBUG:.o=.d)   \
-	$(OBJ_SHARED_DEBUG:.o=.d)   \
-	$(OBJ_STATIC_RELEASE:.o=.d) \
-	$(OBJ_SHARED_RELEASE:.o=.d)
-
-### Libraries
-LIB_STATIC_DEBUG   := $(DIR_LIB_DEBUG)/lib$(NAME).a
-LIB_SHARED_DEBUG   := $(DIR_LIB_DEBUG)/$(SHARED_NAME)
-LIB_STATIC_RELEASE := $(DIR_LIB_RELEASE)/lib$(NAME).a
-LIB_SHARED_RELEASE := $(DIR_LIB_RELEASE)/$(SHARED_NAME)
-
-### Examples (one executable per source file)
-EXAMPLES_SOURCES := $(wildcard $(DIR_EXAMPLES)/*.c)
-EXAMPLES_DEBUG   := $(patsubst $(DIR_EXAMPLES)/%.c,$(DIR_BIN_DEBUG)/examples/%$(EXE_EXT),$(EXAMPLES_SOURCES))
-EXAMPLES_RELEASE := $(patsubst $(DIR_EXAMPLES)/%.c,$(DIR_BIN_RELEASE)/examples/%$(EXE_EXT),$(EXAMPLES_SOURCES))
 
 
 #==============================================================================
@@ -184,7 +32,7 @@ CSTD := -std=c99
 WARN := -Wall -Wextra -Wpedantic -Wconversion -Wshadow
 
 ### Extra flags to give to the C preprocessor (e.g. -I, -D, -U ...)
-CPPFLAGS += -I$(DIR_INCLUDE) $(CPPFLAGS_PLAT) -DCUDS_REVISION='"$(REVISION)"'
+CPPFLAGS += -I$(DIR_INCLUDE)
 
 ### Build mode specific C preprocessor flags
 CPPFLAGS_DEBUG   := -DDEBUG -D_CUDS_DEBUG
@@ -223,34 +71,216 @@ ARFLAGS := rcs
 
 
 #==============================================================================
-# SHELL
-#==============================================================================
-
-MKDIR   := mkdir -p
-RM      := rm -f
-RMDIR   := rm -rf
-CP      := cp -R
-INSTALL := install
-
-
-#==============================================================================
 # OPTIONS
 #==============================================================================
 
 ### Verbosity ("make V=1" or "make verbose=1")
 VERBOSE := $(or $(V),$(verbose))
 ifeq ($(VERBOSE),)
-  Q := @
+    Q := @
 else
-  Q :=
+    Q :=
 endif
 
 ### Sanitizers ("make SAN=1" or "make sanitize=1")
 SANITIZE := $(or $(SAN),$(sanitize))
 ifeq ($(SANITIZE),1)
     CFLAGS  += $(CFLAGS_SAN)
-  LDFLAGS += $(LDFLAGS_SAN)
+    LDFLAGS += $(LDFLAGS_SAN)
 endif
+
+
+#==============================================================================
+# REQUIRED TOOLS
+#==============================================================================
+
+### List of required tools
+REQUIRED_TOOLS := awk git
+
+### Hint message when a tool is missing (TOOL_HINT_<tool>)
+TOOL_HINT_awk := the version cannot be read from the sources
+TOOL_HINT_git := the revision will be "norevision"
+
+### Function to check if a tool is missing
+fn_tool_missing = $(if $(shell command -v $(1) 2>/dev/null),,$(1))
+
+### List of missing tools
+MISSING_TOOLS := $(strip $(foreach t,$(REQUIRED_TOOLS),$(call fn_tool_missing,$(t))))
+
+### Warnings for missing tools
+$(foreach t,$(MISSING_TOOLS),$(warning Required tool "$(t)" not found in PATH: $(TOOL_HINT_$(t))))
+
+
+#==============================================================================
+# VERSION
+#==============================================================================
+
+### Function to get a version from version file
+fn_cuds_version = $(if $(filter awk,$(MISSING_TOOLS)),,$(shell awk -v macro='CUDS_VERSION_$(1)' '$$1 == "#define" && $$2 == macro { value = $$3; sub(/\r$$/, "", value); if (value ~ /^[0-9]+$$/) { print value; exit } }' "$(VERSION_H)"))
+
+### Versions and revision
+VERSION_MAJOR := $(call fn_cuds_version,MAJOR)
+VERSION_MINOR := $(call fn_cuds_version,MINOR)
+VERSION_PATCH := $(call fn_cuds_version,PATCH)
+VERSION       := $(VERSION_MAJOR).$(VERSION_MINOR).$(VERSION_PATCH)
+REVISION      := $(if $(filter git,$(MISSING_TOOLS)),norevision,$(shell git rev-parse --short HEAD 2>/dev/null || echo norevision))
+
+### Extra flags to give to the C preprocessor
+CPPFLAGS += -DCUDS_REVISION='"$(REVISION)"'
+
+
+#==============================================================================
+# PLATFORM
+#==============================================================================
+
+### Platform detection
+CC_TARGET ?= $(shell $(CC) -dumpmachine 2>/dev/null)
+
+ifneq ($(CC_TARGET),)
+    ifneq ($(or $(findstring cygwin,$(CC_TARGET)),$(findstring msys,$(CC_TARGET)),$(findstring mingw,$(CC_TARGET)),$(findstring windows,$(CC_TARGET))),)
+        # x86_64-pc-cygwin
+        ifneq ($(findstring cygwin,$(CC_TARGET)),)
+            PLATFORM := cygwin
+            FAMILY   := posix
+        # x86_64-pc-msys
+        else ifneq ($(findstring msys,$(CC_TARGET)),)
+            PLATFORM := msys
+            FAMILY   := posix
+        # x86_64-w64-mingw32 (ucrt64), x86_64-w64-windows-gnu (clang64)
+        else
+            PLATFORM := windows
+            FAMILY   := win32
+        endif
+    # arm64-apple-darwin
+    else ifneq ($(findstring apple,$(CC_TARGET)),)
+        PLATFORM := macos
+        FAMILY   := posix
+    # x86_64-linux-gnu
+    else ifneq ($(findstring linux,$(CC_TARGET)),)
+        PLATFORM := linux
+        FAMILY   := posix
+    # any other known target
+    else
+        PLATFORM := unix
+        FAMILY   := posix
+    endif
+else
+    UNAME_S := $(shell uname -s 2>/dev/null)
+    ifeq ($(OS),Windows_NT)
+        ifneq ($(filter CYGWIN%,$(UNAME_S)),)
+            PLATFORM := cygwin
+            FAMILY   := posix
+        else ifneq ($(filter MSYS%,$(UNAME_S)),)
+            PLATFORM := msys
+            FAMILY   := posix
+        else
+            PLATFORM := windows
+            FAMILY   := win32
+        endif
+    else ifeq ($(UNAME_S),Darwin)
+        PLATFORM := macos
+        FAMILY   := posix
+    else ifeq ($(UNAME_S),Linux)
+        PLATFORM := linux
+        FAMILY   := posix
+    else
+        PLATFORM := unix
+        FAMILY   := posix
+    endif
+endif
+
+ifneq ($(filter windows cygwin msys,$(PLATFORM)),)
+    EXE_EXT := .exe
+else
+    EXE_EXT :=
+endif
+
+### Platform specifics
+CPPFLAGS_PLAT   :=
+CFLAGS_SHARED   := -fPIC -fvisibility=hidden
+INSTALL_LINKS   := :
+SHARED_POSTLINK := :
+
+ifeq ($(PLATFORM),linux)
+    CPPFLAGS_PLAT   := -D_DEFAULT_SOURCE
+    SONAME          := lib$(NAME).so.$(VERSION_MAJOR)
+    SHARED_NAME     := lib$(NAME).so.$(VERSION)
+    LDFLAGS_SHARED  := -shared -Wl,-soname,$(SONAME)
+    INSTALL_LINKS   := cd $(DESTDIR)$(LIBDIR) && ln -sf $(SHARED_NAME) $(SONAME) && ln -sf $(SONAME) lib$(NAME).so
+    SHARED_POSTLINK  = ln -sf $(SHARED_NAME) $(@D)/$(SONAME) && ln -sf $(SONAME) $(@D)/lib$(NAME).so
+else ifeq ($(PLATFORM),windows)
+    CFLAGS_SHARED   :=
+    SHARED_NAME     := $(NAME).dll
+    LDFLAGS_SHARED   = -shared -Wl,--out-implib,$(@D)/lib$(NAME).dll.a
+else ifeq ($(PLATFORM),cygwin)
+    CFLAGS_SHARED   :=
+    SHARED_NAME     := cyg$(NAME)-$(VERSION_MAJOR).dll
+    LDFLAGS_SHARED   = -shared -Wl,--out-implib,$(@D)/lib$(NAME).dll.a
+else ifeq ($(PLATFORM),msys)
+    CFLAGS_SHARED   :=
+    SHARED_NAME     := msys-$(NAME)-$(VERSION_MAJOR).dll
+    LDFLAGS_SHARED   = -shared -Wl,--out-implib,$(@D)/lib$(NAME).dll.a
+else ifeq ($(PLATFORM),macos)
+    SHARED_NAME     := lib$(NAME).dylib
+    LDFLAGS_SHARED  := -dynamiclib -install_name $(LIBDIR)/$(SHARED_NAME)
+else
+    CPPFLAGS_PLAT   := -D_DEFAULT_SOURCE
+    SHARED_NAME     := lib$(NAME).so
+    LDFLAGS_SHARED  := -shared
+endif
+
+### Extra flags to give to the C preprocessor
+CPPFLAGS += $(CPPFLAGS_PLAT)
+
+
+#==============================================================================
+# DIRECTORIES AND FILES
+#==============================================================================
+
+### Install directories
+PREFIX       ?= /usr/local
+DESTDIR      ?=
+BINDIR       ?= $(PREFIX)/bin
+LIBDIR       ?= $(PREFIX)/lib
+INCLUDEDIR   ?= $(PREFIX)/include
+PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
+
+### Generation directories
+DIR_BUILD         := build
+DIR_LIB           := lib
+DIR_BUILD_DEBUG   := $(DIR_BUILD)/debug
+DIR_BUILD_RELEASE := $(DIR_BUILD)/release
+DIR_LIB_DEBUG     := $(DIR_LIB)/debug
+DIR_LIB_RELEASE   := $(DIR_LIB)/release
+
+### Object files
+OBJ_STATIC_DEBUG   := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_DEBUG)/static/%.o,$(SOURCES))
+OBJ_SHARED_DEBUG   := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_DEBUG)/shared/%.o,$(SOURCES))
+OBJ_STATIC_RELEASE := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_RELEASE)/static/%.o,$(SOURCES))
+OBJ_SHARED_RELEASE := $(patsubst $(DIR_SRC)/%.c,$(DIR_BUILD_RELEASE)/shared/%.o,$(SOURCES))
+
+### Dependency files
+DEPENDENCIES := \
+	$(OBJ_STATIC_DEBUG:.o=.d)   \
+	$(OBJ_SHARED_DEBUG:.o=.d)   \
+	$(OBJ_STATIC_RELEASE:.o=.d) \
+	$(OBJ_SHARED_RELEASE:.o=.d)
+
+### Libraries
+LIB_STATIC_DEBUG   := $(DIR_LIB_DEBUG)/lib$(NAME).a
+LIB_SHARED_DEBUG   := $(DIR_LIB_DEBUG)/$(SHARED_NAME)
+LIB_STATIC_RELEASE := $(DIR_LIB_RELEASE)/lib$(NAME).a
+LIB_SHARED_RELEASE := $(DIR_LIB_RELEASE)/$(SHARED_NAME)
+
+
+#==============================================================================
+# SHELL
+#==============================================================================
+
+MKDIR   := mkdir -p
+RM      := rm -f
+RMDIR   := rm -rf
+INSTALL := install
 
 
 #==============================================================================
@@ -259,18 +289,12 @@ endif
 
 $(DIR_BUILD_DEBUG)/%:   CPPFLAGS += $(CPPFLAGS_DEBUG)
 $(DIR_BUILD_RELEASE)/%: CPPFLAGS += $(CPPFLAGS_RELEASE)
-$(DIR_BIN_DEBUG)/%:     CPPFLAGS += $(CPPFLAGS_DEBUG)
-$(DIR_BIN_RELEASE)/%:   CPPFLAGS += $(CPPFLAGS_RELEASE)
 
 $(DIR_BUILD_DEBUG)/%:   CFLAGS += $(CFLAGS_DEBUG)
 $(DIR_BUILD_RELEASE)/%: CFLAGS += $(CFLAGS_RELEASE)
-$(DIR_BIN_DEBUG)/%:     CFLAGS += $(CFLAGS_DEBUG)
-$(DIR_BIN_RELEASE)/%:   CFLAGS += $(CFLAGS_RELEASE)
 
 $(DIR_LIB_DEBUG)/%:   LDFLAGS += $(LDFLAGS_DEBUG)
 $(DIR_LIB_RELEASE)/%: LDFLAGS += $(LDFLAGS_RELEASE)
-$(DIR_BIN_DEBUG)/%:   LDFLAGS += $(LDFLAGS_DEBUG)
-$(DIR_BIN_RELEASE)/%: LDFLAGS += $(LDFLAGS_RELEASE)
 
 
 #==============================================================================
@@ -301,12 +325,6 @@ define RECIPE_LD_SHARED
 	@echo "  LD  $@"
 	$(Q)$(CC) $(LDFLAGS) $(LDFLAGS_SHARED) -o $@ $^ $(LDLIBS)
 	$(Q)$(SHARED_POSTLINK)
-endef
-
-define RECIPE_BIN
-	@$(MKDIR) $(dir $@)
-	@echo "  CC  $@"
-	$(Q)$(CC) $(CPPFLAGS) $(CFLAGS) $< $(filter %.a,$^) $(LDFLAGS) $(LDLIBS) -o $@
 endef
 
 
@@ -403,24 +421,6 @@ $(DIR_BUILD_RELEASE)/shared/%.o: $(DIR_SRC)/%.c
 
 
 #------------------------------------------------------------------------------
-# Examples (linked with the static library)
-#------------------------------------------------------------------------------
-.PHONY: examples examples-debug examples-release
-
-$(DIR_BIN_DEBUG)/examples/%$(EXE_EXT): $(DIR_EXAMPLES)/%.c $(LIB_STATIC_DEBUG)
-	$(RECIPE_BIN)
-
-$(DIR_BIN_RELEASE)/examples/%$(EXE_EXT): $(DIR_EXAMPLES)/%.c $(LIB_STATIC_RELEASE)
-	$(RECIPE_BIN)
-
-examples: examples-debug examples-release
-
-examples-debug: __check_conf $(EXAMPLES_DEBUG)
-
-examples-release: __check_conf $(EXAMPLES_RELEASE)
-
-
-#------------------------------------------------------------------------------
 # (Internal) Installation
 #------------------------------------------------------------------------------
 .PHONY: __install_headers __install_static __install_shared __install_pkgconfig
@@ -506,19 +506,22 @@ uninstall:
 clean: clean-debug clean-release
 
 clean-debug:
-	@for d in $(DIR_BUILD_DEBUG) $(DIR_LIB_DEBUG) $(DIR_BIN_DEBUG); do \
-	    if [ -d $$d ]; then echo "  RM  $$d/"; $(RMDIR) $$d; fi; \
-	done
+	@echo "  RM  $(DIR_BUILD_DEBUG)"
+	$(Q)$(RMDIR) $(DIR_BUILD_DEBUG)
+	@echo "  RM  $(DIR_LIB_DEBUG)"
+	$(Q)$(RMDIR) $(DIR_LIB_DEBUG)
 
 clean-release:
-	@for d in $(DIR_BUILD_RELEASE) $(DIR_LIB_RELEASE) $(DIR_BIN_RELEASE); do \
-	    if [ -d $$d ]; then echo "  RM  $$d/"; $(RMDIR) $$d; fi; \
-	done
+	@echo "  RM  $(DIR_BUILD_RELEASE)"
+	$(Q)$(RMDIR) $(DIR_BUILD_RELEASE)
+	@echo "  RM  $(DIR_LIB_RELEASE)"
+	$(Q)$(RMDIR) $(DIR_LIB_RELEASE)
 
 distclean:
-	@for d in $(DIR_BUILD) $(DIR_LIB) $(DIR_BIN); do \
-	    if [ -d $$d ]; then echo "  RM  $$d/"; $(RMDIR) $$d; fi; \
-	done
+	@echo "  RM  $(DIR_BUILD)"
+	$(Q)$(RMDIR) $(DIR_BUILD)
+	@echo "  RM  $(DIR_LIB)"
+	$(Q)$(RMDIR) $(DIR_LIB)
 
 
 #------------------------------------------------------------------------------
@@ -528,7 +531,7 @@ distclean:
 
 __version:
 	@echo "$(NAME) $(VERSION) ($(REVISION))"
-	@echo "Built for $(PLATFORM) ($(FAMILY))"
+	@echo "Built for $(PLATFORM) ($(FAMILY) $(CC_TARGET))"
 	@echo ""
 
 
@@ -592,11 +595,6 @@ help: __version
 	@echo "  clean-debug        Clean generated files (debug)"
 	@echo "  clean-release      Clean generated files (release)"
 	@echo "  distclean          Clean all generated directories"
-	@echo ""
-	@echo "Example targets:"
-	@echo "  examples           Build the examples (debug + release)"
-	@echo "  examples-debug     Build the examples (debug)"
-	@echo "  examples-release   Build the examples (release)"
 	@echo ""
 	@echo "Helper targets:"
 	@echo "  help               Display help"
