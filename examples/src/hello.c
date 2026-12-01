@@ -29,5 +29,7 @@ int main(void)
     printf("ISO C: %lu\n", __STDC_VERSION__);
 #endif
 
+    printf("sizeof(bool) = %zu", sizeof(bool));
+
     return 0;
 }
